@@ -218,6 +218,7 @@ function loadRows(rows,src){DB.art.clear();DB.bar.clear();DB.plu.clear();
   for(const r of rows){const p={art:String(r[0]||'').trim(),bar:String(r[1]||'').trim(),name:String(r[2]||'').trim(),plu:String(r[3]||'').trim()};
     if(!p.art&&!p.bar)continue;if(p.art)DB.art.set(p.art,p);if(p.bar)DB.bar.set(p.bar,p);if(p.plu)DB.plu.set(String(parseInt(p.plu,10)),p);}
   DB.n=DB.art.size||DB.bar.size;DB.src=src;DB.at=new Date();renderConn();}
+function decodeBuf(b){try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){try{return new TextDecoder('windows-874').decode(b)}catch(e2){return new TextDecoder().decode(b)}}}
 function parseCSV(t){const out=[];let row=[],f='',q=false;
   for(let i=0;i<t.length;i++){const c=t[i];
     if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
@@ -230,7 +231,7 @@ function fromCSVText(t,src){const rows=parseCSV(t.replace(/^﻿/,''));if(!rows.l
   const hasH=a>=0&&b>=0&&n>=0;const body=hasH?rows.slice(1):rows;
   loadRows(body.map(r=>hasH?[r[a],r[b],r[n],p>=0?r[p]:'']:r),src);}
 async function loadDB(){
-  if(S.csv){try{$('#connTxt').textContent='กำลังโหลดฐานข้อมูลสินค้า…';const r=await fetch(S.csv);fromCSVText(await r.text(),'sheet');return}catch(e){toast('โหลดจากลิงก์ไม่ได้ ใช้ข้อมูลทดลองแทน')}}
+  if(S.csv){try{$('#connTxt').textContent='กำลังโหลดฐานข้อมูลสินค้า…';const r=await fetch(S.csv);fromCSVText(decodeBuf(await r.arrayBuffer()),'sheet');return}catch(e){toast('โหลดจากลิงก์ไม่ได้ ใช้ข้อมูลทดลองแทน')}}
   loadRows(DEMO,'demo');}
 function find(code){code=String(code).trim();if(!code)return null;
   return DB.bar.get(code)||DB.art.get(code)||DB.art.get(code.replace(/^0+/,''))||null}
@@ -323,7 +324,7 @@ $('#pluBtn').onclick=()=>openSheet('shPlu');
 // settings
 $('#setSave').onclick=async()=>{S.branch=$('#setBranch').value.trim()||S.branch;S.script=$('#setScript').value.trim();S.csv=$('#setCsv').value.trim();
   const f=$('#setFile').files[0];save();
-  if(f){try{fromCSVText(await f.text(),'file')}catch(e){toast('อ่านไฟล์ CSV ไม่ได้')}}else await loadDB();
+  if(f){try{fromCSVText(decodeBuf(await f.arrayBuffer()),'file')}catch(e){toast('อ่านไฟล์ CSV ไม่ได้')}}else await loadDB();
   render();closeAll();toast('บันทึกการตั้งค่าแล้ว');retryAll()};
 
 // scan input
@@ -337,8 +338,8 @@ $('#qPlus').onclick=()=>{S.qty=Math.min(99,S.qty+1);$('#qVal').textContent=S.qty
 document.addEventListener('keydown',e=>{const m=/^F([1-4])$/.exec(e.key);if(m){e.preventDefault();setSize(SIZES[m[1]-1].k)}});
 
 // list tools
-$('#copyBtn').onclick=async()=>{const t=S.items.map(i=>[i.size,i.qty,i.art,i.bar,i.name].join('\t')).join('\n');
-  try{await navigator.clipboard.writeText(t);toast('คัดลอกแล้ว')}catch(e){toast('คัดลอกไม่ได้')}};
+$('#copyBtn').onclick=async()=>{const t=S.items.map(i=>i.art).join('\n');
+  try{await navigator.clipboard.writeText(t);toast('คัดลอก Art No แล้ว')}catch(e){toast('คัดลอกไม่ได้')}};
 $('#clearBtn').onclick=function(){if(this.dataset.arm){S.items=[];last=null;save();render();this.textContent='ล้างรายการวันนี้';delete this.dataset.arm;if(S.script)push({action:'clearDay',date:today(),user:S.user})}
   else{this.dataset.arm=1;this.textContent='กดอีกครั้งเพื่อยืนยันล้าง';setTimeout(()=>{if(this.dataset.arm){this.textContent='ล้างรายการวันนี้';delete this.dataset.arm}},3000)}};
 
