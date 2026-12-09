@@ -338,8 +338,8 @@ $('#qPlus').onclick=()=>{S.qty=Math.min(99,S.qty+1);$('#qVal').textContent=S.qty
 document.addEventListener('keydown',e=>{const m=/^F([1-4])$/.exec(e.key);if(m){e.preventDefault();setSize(SIZES[m[1]-1].k)}});
 
 // list tools
-$('#copyBtn').onclick=async()=>{const t=S.items.map(i=>i.art).join('\n');
-  try{await navigator.clipboard.writeText(t);toast('คัดลอก Art No แล้ว')}catch(e){toast('คัดลอกไม่ได้')}};
+$('#copyBtn').onclick=async()=>{const t=S.items.map(i=>[i.size,i.qty,i.art,i.bar,i.name].join('\t')).join('\n');
+  try{await navigator.clipboard.writeText(t);toast('คัดลอกแล้ว')}catch(e){toast('คัดลอกไม่ได้')}};
 $('#clearBtn').onclick=function(){if(this.dataset.arm){S.items=[];last=null;save();render();this.textContent='ล้างรายการวันนี้';delete this.dataset.arm;if(S.script)push({action:'clearDay',date:today(),user:S.user})}
   else{this.dataset.arm=1;this.textContent='กดอีกครั้งเพื่อยืนยันล้าง';setTimeout(()=>{if(this.dataset.arm){this.textContent='ล้างรายการวันนี้';delete this.dataset.arm}},3000)}};
 
